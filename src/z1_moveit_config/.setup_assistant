@@ -1,0 +1,25 @@
+moveit_setup_assistant_config:
+  urdf:
+    package: z1_description
+    relative_path: xacro/z1.urdf
+  srdf:
+    relative_path: config/z1_description.srdf
+  package_settings:
+    author_name: Chengsong Hu
+    author_email: huchengsong0814@gmail.com
+    generated_timestamp: 1717689438
+  control_xacro:
+    command:
+      - position
+    state:
+      - position
+      - velocity
+  modified_urdf:
+    xacros:
+      - control_xacro
+  control_xacro:
+    command:
+      - position
+    state:
+      - position
+      - velocity

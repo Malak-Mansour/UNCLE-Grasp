@@ -1,0 +1,41 @@
+controllers:
+  - id: 1
+    name: controller_1
+    approach_time_scale: 1.6
+    lift_time_scale: 1.6
+    gripper_open_position: -0.9
+    gripper_closed_position: -0.2
+    grip_close_start_ratio: 0.7
+    wrist_rotation_deg: 0.0
+  - id: 2
+    name: controller_2
+    approach_time_scale: 1.0
+    lift_time_scale: 1.0
+    gripper_open_position: -0.9
+    gripper_closed_position: -0.2
+    grip_close_start_ratio: 0.7
+    wrist_rotation_deg: 0.0
+  - id: 3
+    name: controller_3
+    approach_time_scale: 0.7
+    lift_time_scale: 1.0
+    gripper_open_position: -0.9
+    gripper_closed_position: -0.2
+    grip_close_start_ratio: 0.7
+    wrist_rotation_deg: 0.0
+  - id: 4
+    name: controller_4
+    approach_time_scale: 1.0
+    lift_time_scale: 1.0
+    gripper_open_position: -0.9
+    gripper_closed_position: -0.2
+    grip_close_start_ratio: 0.7
+    wrist_rotation_deg: -15.0
+  - id: 5
+    name: controller_5
+    approach_time_scale: 1.0
+    lift_time_scale: 1.0
+    gripper_open_position: -0.9
+    gripper_closed_position: -0.2
+    grip_close_start_ratio: 0.7
+    wrist_rotation_deg: 15.0

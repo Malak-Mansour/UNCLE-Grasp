@@ -1,0 +1,13 @@
+build/
+install/
+log/
+__pycache__/
+*.pyc
+.vscode/
+.codex
+.codex/
+results/
+src/strawberry_detector/resource/sam2_hiera_small.pt
+*.bag
+*.db3
+.pytest_cache/

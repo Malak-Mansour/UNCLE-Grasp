@@ -1,0 +1,12 @@
+sensors:  
+  - point_cloud_camera
+
+point_cloud_camera:
+  sensor_plugin: occupancy_map_monitor/PointCloudOctomapUpdater
+  point_cloud_topic: /filtered_pointcloud
+  max_range: 5.0
+  point_subsample: 1  # Reduce this to 1 for maximum point density
+  padding_offset: 0.05  # Reduce padding for finer details
+  padding_scale: 1.0
+  max_update_rate: 2.0  # Increase update rate for more frequent updates
+  filtered_cloud_topic: filtered_cloud
