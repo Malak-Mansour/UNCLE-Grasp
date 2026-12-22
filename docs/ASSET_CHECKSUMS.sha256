@@ -1,0 +1,11 @@
+# SHA-256 for local reference assets on the author's workstation. This is a verification list, not a download source.
+# Store large/licensed assets at a versioned release or approved host, then verify after download.
+# file size (bytes) follows the name in the adjacent README asset table.
+
+dddf9b0c1b833c1d2769714a490068bae68b798a1f01d9ec410ac411512dc59c  content/5_strawberries_0.0.usda
+aef7f971c40770efe0a1bd063551053d9a71a8c35a61ce38be5aca2ff2a32025  content/script/run_sim.py
+cc9f2b8998c00edf83d0945d77abd28e15f36533a32b2499acb7c01b6041bfbb  PointAttN_Modified_uncertainty/log/PointAttN_baseline_cd_matching_f1_MC_no_occ_cd_debug_pcn/best_f1_network.pth
+39fc3439d5814043ba64e0715c127c2e8aca6ea376c22614e11af1bc89317762  contact_graspnet_pytorch/contact_graspnet_pytorch/checkpoints/contact_graspnet/checkpoints/model.pt
+95949964d4e548409021d47b22712d5f1abf2564cc0c3c765ba599a24ac7dce3  sam2_hiera_small.pt
+f5deff72527188a5c4392f44836db0e4268c2d5012aab7a1235fd90e9ba830bd  src/strawberry_detector/resource/yolo_model.pt
+95949964d4e548409021d47b22712d5f1abf2564cc0c3c765ba599a24ac7dce3  src/strawberry_detector/resource/sam2_hiera_small.pt

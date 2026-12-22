@@ -68,8 +68,15 @@ export __NV_PRIME_RENDER_OFFLOAD=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-RUN_SIM_PY="$PROJECT_ROOT/content/script/run_sim.py"
-USD_PATH="$PROJECT_ROOT/content/5_strawberries_0.0.usda"
+CONTENT_ROOT="${UNCLE_CONTENT_ROOT:-$PROJECT_ROOT/content}"
+RUN_SIM_PY="$CONTENT_ROOT/script/run_sim.py"
+USD_PATH="$CONTENT_ROOT/5_strawberries_0.0.usda"
+
+if [[ ! -f "$RUN_SIM_PY" || ! -f "$USD_PATH" ]]; then
+  echo "Isaac Sim scene files are missing." >&2
+  echo "Expected $RUN_SIM_PY and $USD_PATH, or set UNCLE_CONTENT_ROOT." >&2
+  exit 1
+fi
 
 isaacsim_root="${ISAACSIM_ROOT:-}"
 if [[ -z "$isaacsim_root" ]]; then

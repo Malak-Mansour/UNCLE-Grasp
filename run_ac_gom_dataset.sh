@@ -186,11 +186,26 @@ source /opt/ros/humble/setup.bash
 source "$WORKSPACE_ROOT/install/local_setup.bash"
 cd "$WORKSPACE_ROOT"
 
-export PYTHONPATH="$WORKSPACE_ROOT${PYTHONPATH:+:$PYTHONPATH}"
-if [[ -n "${UNCERTAINTY_GRASPING_ROOT:-}" ]]; then
-  export PYTHONPATH="$(dirname "$UNCERTAINTY_GRASPING_ROOT"):$UNCERTAINTY_GRASPING_ROOT/PointAttN_Modified_uncertainty:$UNCERTAINTY_GRASPING_ROOT/contact_graspnet_pytorch/contact_graspnet_pytorch:$PYTHONPATH"
+if [[ -z "${UNCERTAINTY_GRASPING_ROOT:-}" || ! -d "$UNCERTAINTY_GRASPING_ROOT" ]]; then
+  echo "Set UNCERTAINTY_GRASPING_ROOT to the external model-code checkout." >&2
+  exit 1
 fi
+
+UNCERTAINTY_GRASPING_ROOT="$(cd "$UNCERTAINTY_GRASPING_ROOT" && pwd)"
+POINTATTN_ROOT="$UNCERTAINTY_GRASPING_ROOT/PointAttN_Modified_uncertainty"
+if [[ ! -d "$POINTATTN_ROOT" ]]; then
+  POINTATTN_ROOT="$UNCERTAINTY_GRASPING_ROOT/PointAttN-Modified_uncertainty"
+fi
+CONTACT_ROOT="$UNCERTAINTY_GRASPING_ROOT/contact_graspnet_pytorch/contact_graspnet_pytorch"
+if [[ ! -d "$POINTATTN_ROOT" || ! -f "$CONTACT_ROOT/inference.py" ]]; then
+  echo "Required PointAttN/Contact-GraspNet source is missing under $UNCERTAINTY_GRASPING_ROOT." >&2
+  exit 1
+fi
+
+export UNCERTAINTY_GRASPING_ROOT
+export PYTHONPATH="$WORKSPACE_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.6+PTX}"
+export UNCLE_CONTENT_ROOT="${UNCLE_CONTENT_ROOT:-$WORKSPACE_ROOT/../content}"
 
 if [[ -n "$ISAAC_ROOT_OVERRIDE" ]]; then
   export ISAACSIM_ROOT="$ISAAC_ROOT_OVERRIDE"
@@ -204,6 +219,14 @@ elif [[ -z "${ISAACSIM_ROOT:-}" ]]; then
 fi
 
 ROS_LD_PRELOAD="/usr/lib/x86_64-linux-gnu/libstdc++.so.6${LD_PRELOAD:+:$LD_PRELOAD}"
+
+manifest_args=()
+if [[ "${UNCLE_HASH_ASSETS:-0}" == "1" ]]; then
+  manifest_args+=(--hash-assets)
+fi
+manifest_path="$OUTPUT_DIR/${OUTPUT_PREFIX}_manifest_$(date +%Y%m%d_%H%M%S).json"
+python3 "$WORKSPACE_ROOT/scripts/write_run_manifest.py" \
+  --output "$manifest_path" "${manifest_args[@]}"
 
 pids=()
 

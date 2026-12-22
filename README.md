@@ -6,7 +6,7 @@ UNCLE-Grasp is a ROS 2 workspace for detecting strawberries, estimating 3D
 geometry from RGB-D data, generating and evaluating grasp candidates, and
 executing selected grasps with a Unitree Z1 arm.
 
-![UNCLE-Grasp motivation and risk-aware grasping pipeline](uncle-figure.png)
+![Motivation: occlusion, completion uncertainty, and risk-aware grasp decisions](static/images/fig1.png)
 
 ## Overview
 
@@ -37,6 +37,38 @@ The ROS workspace is organized around these packages:
 
 The Isaac Sim scene assets are maintained separately from this repository; see
 the [simulation guide](sim_exp_instr.md) for the expected paths.
+
+## Reproducing the paper results
+
+This repository is **not yet a complete, self-contained reproduction package**.
+It contains ROS application code and launch scripts, but exact paper reproduction
+also requires external simulation assets, trained model repositories/checkpoints,
+and trial data that are not versioned here. The current detector defaults and
+AC-GOM collector are useful for running the system and collecting grasp-execution
+rows, but they do not by themselves implement or score the complete paper
+benchmark. See [docs/REPRODUCING_RESULTS.md](docs/REPRODUCING_RESULTS.md) for the
+known gaps and the steps needed to close them.
+
+For verified runtime asset URLs, availability, sizes, licensing notes, and
+checksums, see [docs/ASSET_SOURCES.md](docs/ASSET_SOURCES.md). SAM 2 has an
+official direct download; the custom PointAttN checkpoint, exact PyTorch
+Contact-GraspNet checkpoint, and full Isaac scene bundle do not currently have
+verified public download links. Do not assume the upstream benchmark weights are
+byte- or model-equivalent.
+
+See [docs/REFERENCE_ENVIRONMENT.md](docs/REFERENCE_ENVIRONMENT.md) for the
+observed workstation details and the unresolved Isaac Sim/ROS Python compatibility
+warning. A colcon build alone does not establish that the simulator bridge works.
+
+For a descriptive summary of an AC-GOM CSV produced by this checkout, run:
+
+```bash
+python3 scripts/summarize_ac_gom.py results/ac_gom_dataset/run.csv
+```
+
+This reports outcomes over recorded grasp rows only. It is **not** the paper's
+success-over-attempted, attempt-rate, or overall-success evaluation; the current
+collector does not record abstained/unattempted targets or all benchmark labels.
 
 ## Setup
 
@@ -74,9 +106,29 @@ Contact-GraspNet components expected by the detector:
 export UNCERTAINTY_GRASPING_ROOT=/path/to/Uncertainty_aware_grasping
 ```
 
-Install that repository's Python/CUDA dependencies and checkpoints according
-to its setup instructions. Keep the ROS and model Python environments
-compatible.
+For a checkout whose directory name does not match the import path used by
+older model code, the runtime resolver registers the expected package name.
+Install the external repository's Python/CUDA dependencies into the same Python
+environment ROS 2 uses. Provide the model checkpoints separately; they are not
+distributed with this repository. By default the detector selects the MC-dropout
+PointAttN checkpoint at
+`PointAttN_Modified_uncertainty/log/PointAttN_baseline_cd_matching_f1_MC_no_occ_cd_debug_pcn/best_f1_network.pth`.
+Override it with `UNCLE_COMPLETION_CKPT` when using a different checkpoint.
+Contact-GraspNet weights default to
+`contact_graspnet_pytorch/contact_graspnet_pytorch/checkpoints/contact_graspnet/checkpoints/model.pt`;
+set `CONTACT_GRASPNET_CKPT_DIR` to the directory containing the nested
+`checkpoints/model.pt` if your checkout stores them elsewhere.
+
+Run the preflight after setting `UNCERTAINTY_GRASPING_ROOT`, `ISAACSIM_ROOT`,
+and `UNCLE_CONTENT_ROOT` (the content directory defaults to `../content`):
+
+```bash
+python3 scripts/check_reproduction_assets.py
+```
+
+This verifies required paths only; it does not download assets or validate
+software versions. See [docs/REPRODUCING_RESULTS.md](docs/REPRODUCING_RESULTS.md)
+for the remaining requirements for exact result reproduction.
 
 ## Run a simulated grasp
 

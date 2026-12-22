@@ -1,0 +1,59 @@
+{
+  "protocol_source": "arXiv:2601.14492v3, Sections 4.1-4.5 and Appendices D-F",
+  "protocol_url": "https://arxiv.org/html/2601.14492v3",
+  "version": 3,
+  "methods": [
+    {"id": "cgnet_partial", "label": "CGNet (Partial)", "simulation": true, "physical": false, "completion": false, "graspnet": true, "geometric_filtering": false, "uncertainty_filtering": false},
+    {"id": "cgnet_geom_partial", "label": "CGNet+Geom (Partial)", "simulation": true, "physical": false, "completion": false, "graspnet": true, "geometric_filtering": true, "uncertainty_filtering": false},
+    {"id": "centroid_completed", "label": "Centroid (Completed)", "simulation": true, "physical": false, "completion": true, "graspnet": false, "geometric_filtering": false, "uncertainty_filtering": false},
+    {"id": "cgnet_completed", "label": "CGNet (Completed)", "simulation": true, "physical": true, "completion": true, "graspnet": true, "geometric_filtering": false, "uncertainty_filtering": false},
+    {"id": "cgnet_geom_completed", "label": "CGNet+Geom (Completed)", "simulation": true, "physical": true, "completion": true, "graspnet": true, "geometric_filtering": true, "uncertainty_filtering": false},
+    {"id": "uncle_grasp", "label": "UNCLE-Grasp", "simulation": true, "physical": true, "completion": true, "graspnet": true, "geometric_filtering": true, "uncertainty_filtering": true}
+  ],
+  "conditions": {
+    "synthetic": [
+      {"alpha": 0.0, "reported_point_removal_mean": 0.0, "reported_point_removal_sd": 0.0, "lcb_z": 0.75},
+      {"alpha": 0.1, "reported_point_removal_mean": 6.94, "reported_point_removal_sd": 4.60, "lcb_z": 0.88},
+      {"alpha": 0.2, "reported_point_removal_mean": 28.83, "reported_point_removal_sd": 12.24, "lcb_z": 1.02},
+      {"alpha": 0.3, "reported_point_removal_mean": 63.12, "reported_point_removal_sd": 15.86, "lcb_z": 1.15},
+      {"alpha": 0.4, "reported_point_removal_mean": 87.45, "reported_point_removal_sd": 13.86, "lcb_z": 1.28}
+    ],
+    "physical_real_leaf": {"label": "Real Leaf (~70%)", "nominal_coverage_percent": 70}
+  },
+  "trials": {
+    "simulation_trials_per_condition_method": 10,
+    "simulation_targets_per_trial": 5,
+    "physical_trials_per_condition_method": 5,
+    "physical_targets_per_trial": 4,
+    "physical_methods": ["cgnet_completed", "cgnet_geom_completed", "uncle_grasp"]
+  },
+  "metrics": {
+    "overall_success": "successful targets / all target opportunities in a trial",
+    "attempt_rate": "attempted targets / all target opportunities in a trial",
+    "conditional_success": "successful targets / attempted targets in a trial; undefined when no attempts",
+    "reported_aggregation": "arithmetic mean and sample standard deviation over per-trial metric values"
+  },
+  "uncle_grasp": {
+    "mc_completion_samples": 20,
+    "dropout_probability": 0.1,
+    "synthetic_alpha_values": [0.0, 0.1, 0.2, 0.3, 0.4],
+    "global_uncertainty_threshold_simulation": 0.01,
+    "local_uncertainty_threshold_simulation": 0.01,
+    "global_uncertainty_threshold_physical": 0.0037,
+    "local_uncertainty_threshold_physical": 0.0037,
+    "approach_dot_threshold": 0.7,
+    "vertical_alignment_threshold": 0.5,
+    "jaw_width_m": 0.04,
+    "jaw_length_range_m": [0.0, 0.2],
+    "friction_coefficient": 0.5,
+    "jaw_clearance_m": 0.005,
+    "friction_cone_directions_standard": 8,
+    "friction_cone_directions_optimized": 6,
+    "seed_reported_for_completion_training": 1748
+  },
+  "limitations": [
+    "The paper specifies the completion-training seed, but does not publish per-trial test seeds in the protocol text; UNCLE_RANDOM_SEED is a reproducibility setting for new runs, not a claim of matching undisclosed paper seeds.",
+    "The paper's trial-level raw outcomes and full environment asset versions are not included in this repository.",
+    "The current AC-GOM collector is not the paper evaluation runner and does not implement these six method protocols or log abstained targets."
+  ]
+}

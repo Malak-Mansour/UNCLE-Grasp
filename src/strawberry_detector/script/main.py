@@ -38,42 +38,24 @@ USE_GRASPNET = True
 
 import contextlib
 import os
-# === Completion model checkpoint selection ===
-root = "Uncertainty_aware_grasping_ros/PointAttN_Modified_uncertainty/log/"
-
-
-# === Grasp selection algorithm ===
-GRASP_SELECTION_MODE = "baseline"
-# GRASP_SELECTION_MODE = "no_dropout"
-MODEL_NAME = "PointAttN_baseline_cd_matching_f1"
-COMPLETION_CKPT = os.path.join(root, "PointAttN_baseline_cd_matching_f1_no_occ_cd_debug_pcn/best_cd_t_coarse_network.pth")
-# COMPLETION_CKPT = os.path.join(root, "PointAttN_baseline_cd_matching_f1_occ_0.1_cd_debug_pcn/best_cd_p_coarse_network.pth")
-# COMPLETION_CKPT = os.path.join(root, "PointAttN_baseline_cd_matching_f1_occ_0.2_cd_debug_pcn/best_cd_p_coarse_network.pth")
-# COMPLETION_CKPT = os.path.join(root, "PointAttN_baseline_cd_matching_f1_occ_0.3_cd_debug_pcn/best_cd_p_coarse_network.pth")
-# COMPLETION_CKPT = os.path.join(root, "PointAttN_baseline_cd_matching_f1_occ_0.4_cd_debug_pcn/best_cd_p_coarse_network.pth")
-
-
-
-# === Occlusion parameters ===
-leaf_coverage = 0.3 # 0.0, 0.1, 0.2, 0.3, 0.4 controls occlusion footprint
-leaf_thickness = 0.5 # in meters
-
-
-
-# GRASP_SELECTION_MODE = "dropout"
-# MODEL_NAME = "PointAttN_baseline_cd_matching_f1_MC"
-# COMPLETION_CKPT = os.path.join(root, "PointAttN_baseline_cd_matching_f1_MC_no_occ_cd_debug_pcn/best_f1_network.pth")
-# COMPLETION_CKPT = os.path.join(root, "PointAttN_baseline_cd_matching_f1_MC_occ_0.1_cd_debug_pcn/best_f1_network.pth")
-# COMPLETION_CKPT = os.path.join(root, "PointAttN_baseline_cd_matching_f1_MC_occ_0.2_cd_debug_pcn/best_f1_network.pth")
-# COMPLETION_CKPT = os.path.join(root, "PointAttN_baseline_cd_matching_f1_MC_occ_0.3_cd_debug_pcn/best_f1_network.pth")
-# COMPLETION_CKPT = os.path.join(root, "PointAttN_baseline_cd_matching_f1_MC_occ_0.4_cd_debug_pcn/best_cd_p_coarse_network.pth")
-DROPOUT_USE_OPTIMIZATION = True
-
-# Toggle completion model usage: if False, GraspNet will run on the partial cloud directly
-USE_COMPLETION = True
-
-# Toggle GraspNet usage: if False, use centroid pose (no GraspNet)
-USE_GRASPNET = True
+from .model_runtime import (
+    CKPT_DIR,
+    COMPLETION_CKPT,
+    DROPOUT_USE_OPTIMIZATION,
+    GLOBAL_UNCERTAINTY_THRESHOLD,
+    GLOBAL_CONFIG,
+    GRASP_SELECTION_MODE,
+    LEAF_COVERAGE as leaf_coverage,
+    LEAF_THICKNESS as leaf_thickness,
+    MC_SAMPLES,
+    MODEL_NAME,
+    LOCAL_UNCERTAINTY_THRESHOLD,
+    POINTATTN_CONFIG,
+    RANDOM_SEED,
+    USE_COMPLETION,
+    USE_GRASPNET,
+    cgnet_inference,
+)
 
 
 
@@ -95,10 +77,63 @@ from cv_bridge import CvBridge
 from tf2_ros.buffer import Buffer
 from tf2_ros.transform_listener import TransformListener
 import scipy.spatial.transform as Transform
+from scipy.spatial import cKDTree
 import cv2
 import ros2_numpy as rnp
 from scipy.spatial.transform import Rotation as R
 import open3d as o3d
+
+random.seed(RANDOM_SEED)
+np.random.seed(RANDOM_SEED)
+torch.manual_seed(RANDOM_SEED)
+if torch.cuda.is_available():
+    torch.cuda.manual_seed_all(RANDOM_SEED)
+
+
+def completion_forward(
+    model,
+    partial_cloud: np.ndarray,
+    *,
+    stochastic: bool = False,
+) -> np.ndarray:
+    """Run one PointAttN pass, explicitly controlling MC-dropout state."""
+    point_tensor = torch.as_tensor(partial_cloud, dtype=torch.float32, device=model.device)
+    point_tensor = point_tensor.unsqueeze(0).transpose(2, 1)
+    dropout_modules = [module for module in model.net.modules() if isinstance(module, torch.nn.Dropout)]
+    previous_states = [module.training for module in dropout_modules]
+    if stochastic:
+        for module in dropout_modules:
+            module.train()
+    else:
+        for module in dropout_modules:
+            module.eval()
+    try:
+        with torch.no_grad():
+            prediction = model.net(point_tensor, None, is_training=False)["out2"][0]
+    finally:
+        for module, was_training in zip(dropout_modules, previous_states):
+            module.train(was_training)
+    return prediction.detach().cpu().numpy()
+
+
+def align_completion_samples(
+    samples: list[np.ndarray],
+) -> tuple[np.ndarray, np.ndarray, list[np.ndarray]]:
+    """Nearest-neighbor align MC outputs to sample zero, then compute mean/std."""
+    if len(samples) < 2:
+        raise ValueError("At least two completion samples are required")
+    reference = np.asarray(samples[0], dtype=np.float32)
+    if reference.ndim != 2 or reference.shape[1] != 3:
+        raise ValueError(f"Expected Nx3 completion points, got {reference.shape}")
+    aligned = [reference]
+    for sample in samples[1:]:
+        points = np.asarray(sample, dtype=np.float32)
+        if points.shape != reference.shape:
+            raise ValueError("PointAttN completion samples have inconsistent shapes")
+        nearest = cKDTree(points).query(reference, k=1)[1]
+        aligned.append(points[nearest])
+    stack = np.stack(aligned, axis=0)
+    return stack.mean(axis=0), stack.std(axis=0, ddof=1), aligned
 
 try:
     from sensor_msgs_py import point_cloud2 as pc2
@@ -106,13 +141,6 @@ except Exception:
     import sensor_msgs_py.point_cloud2 as pc2
 
 # === GraspNet + Completion imports ===
-from Uncertainty_aware_grasping_ros.contact_graspnet_pytorch.contact_graspnet_pytorch.filter_grasps_ros import (
-    cgnet_inference, GLOBAL_CONFIG, CKPT_DIR
-)
-from Uncertainty_aware_grasping_ros.PointAttN_Modified_uncertainty.test_pcn_MC import CompletionModel
-
-
-
 # === Topic names ===
 PARTIAL_TOPIC  = "/partial_cloud"
 COMPLETED_TOPIC = "/completed_cloud"
@@ -273,21 +301,29 @@ class RGBDSubscriber(Node):
         self.tf_listener = TransformListener(self.tf_buffer, self)
 
         # === Completion model ===
-        config_path = "Uncertainty_aware_grasping_ros/PointAttN_Modified_uncertainty/cfgs/PointAttN.yaml"
+        config_path = POINTATTN_CONFIG
         ckpt_path   = COMPLETION_CKPT
         model_name  = MODEL_NAME
         if USE_COMPLETION:
             try:
+                from Uncertainty_aware_grasping_ros.PointAttN_Modified_uncertainty.test_pcn_MC import CompletionModel
+
                 self.completion_model = CompletionModel(
                     config_path,
                     ckpt_path,
                     model_name,
                     device=self.model_device,
                 )
+                if GRASP_SELECTION_MODE.lower() not in {"dropout", "ville"}:
+                    for module in self.completion_model.net.modules():
+                        if isinstance(module, torch.nn.Dropout):
+                            module.eval()
                 self.get_logger().info("✅ PointAttN completion model loaded.")
             except Exception as exc:
-                self.get_logger().warn(f"Completion model failed to load: {exc}")
-                self.completion_model = None
+                self.get_logger().error(f"Completion model failed to load: {exc}")
+                raise RuntimeError(
+                    f"Configured PointAttN model could not be loaded from {ckpt_path}"
+                ) from exc
         else:
             self.completion_model = None
             self.get_logger().info("ℹ️ Completion disabled via USE_COMPLETION flag; will use partial clouds for GraspNet.")
@@ -511,11 +547,6 @@ class RGBDSubscriber(Node):
                     continue
 
                 
-                # --- Apply artificial occlusion ---
-                partial_world_before = len(partial_world)
-                partial_world = create_leaf_occlusion(partial_world, leaf_coverage=leaf_coverage, leaf_thickness=leaf_thickness)
-                self.get_logger().info(f"🌿 Applied leaf occlusion: {partial_world_before} → {len(partial_world)} points (coverage={leaf_coverage:.2f})")
-
                 # # --- Visualize occluded cloud in Open3D ---
                 # try:
                 #     pcd_before = o3d.geometry.PointCloud()
@@ -542,10 +573,23 @@ class RGBDSubscriber(Node):
 
 
 
-                pts_cam = segmented_cam[idx]
-                if pts_cam is None:
-                    pts_cam = (partial_world - trans_cam_to_world) @ rot_cam_to_world
-                partial_cam = self._clean_cloud(np.asarray(pts_cam, dtype=np.float32))
+                # Derive camera points from the same world-point array so the
+                # subsequent synthetic occlusion mask applies to both frames.
+                partial_cam = self._clean_cloud(
+                    (partial_world - trans_cam_to_world) @ rot_cam_to_world
+                )
+                partial_cam_before = len(partial_cam)
+                partial_cam = create_leaf_occlusion(
+                    partial_cam,
+                    leaf_coverage=leaf_coverage,
+                    leaf_thickness=leaf_thickness,
+                )
+                self.get_logger().info(
+                    f"Applied synthetic leaf occlusion in camera frame: "
+                    f"{partial_cam_before} → {len(partial_cam)} points "
+                    f"(alpha={leaf_coverage:.2f})"
+                )
+                partial_world = (partial_cam @ rot_cam_to_world.T) + trans_cam_to_world
 
                 self._log_bounds("Partial (segmented before completion)", partial_world)
                 if partial_cam.size:
@@ -585,7 +629,12 @@ class RGBDSubscriber(Node):
                 if USE_COMPLETION and self.completion_model is not None:
                     self.get_logger().info("Running PointAttN completion model...")
                     completion_start = time.perf_counter()
-                    completed_cam, std_out2 = self.completion_model.complete(partial_cam_ds)
+                    completed_cam = completion_forward(
+                        self.completion_model,
+                        partial_cam_ds,
+                        stochastic=GRASP_SELECTION_MODE.lower() == "ville",
+                    )
+                    std_out2 = np.zeros_like(completed_cam)
                     completion_time = time.perf_counter() - completion_start
                     self.get_logger().info(f"[Timing] Completion inference (baseline): {completion_time:.3f}s")
                     cc_cam = np.asarray(completed_cam)
@@ -771,12 +820,13 @@ class RGBDSubscriber(Node):
                         )
                         continue
 
-                    num_completion_samples = 20
+                    num_completion_samples = MC_SAMPLES
                     # self.get_logger().info(f"Running completion model for {num_completion_samples} MC samples...")
                     confidence_z = dropout_confidence_from_occlusion(leaf_coverage)
 
                     mc_prediction_paths = []
                     temp_input_files = []
+                    mc_completed_clouds = []
                     mc_completion_time = 0.0
                     mc_graspnet_time = 0.0
 
@@ -787,20 +837,35 @@ class RGBDSubscriber(Node):
                             
                             # 1. Run completion model
                             mc_completion_start = time.perf_counter()
-                            completed_cam, std_out2 = self.completion_model.complete(partial_cam_ds)
+                            completed_cam = completion_forward(
+                                self.completion_model,
+                                partial_cam_ds,
+                                stochastic=True,
+                            )
                             mc_completion_time += time.perf_counter() - mc_completion_start
-                            cc_cam = self._clean_cloud(np.asarray(completed_cam))
-                            cc_world = (cc_cam @ rot_cam_to_world.T) + trans_cam_to_world
+                            cc_cam = np.asarray(completed_cam, dtype=np.float32)
+                            if cc_cam.ndim == 2 and cc_cam.shape[0] == 3 and cc_cam.shape[1] != 3:
+                                cc_cam = cc_cam.T
+                            if cc_cam.ndim != 2 or cc_cam.shape[1] != 3 or not np.isfinite(cc_cam).all():
+                                raise ValueError(f"Invalid MC completion point cloud shape/data: {cc_cam.shape}")
+                            mc_completed_clouds.append(cc_cam)
 
-                            # 2. Save a unique input file for this completion result
-                            temp_npy_path = npy_path.replace('.npz', f'_completion_mc_{i}.npz')
-                            s = np.asarray(std_out2)
-                            if s.ndim == 2 and s.shape[0] == 3 and s.shape[1] != 3:
-                                s = s.T
-                            np.savez(temp_npy_path, pc_full=cc_cam, pc_full_world=cc_world, std_out2=s)
+                        mc_mean_cloud, mc_std_out2, aligned_mc_clouds = align_completion_samples(mc_completed_clouds)
+
+                        # 3. Run grasp inference once per completion and attach variability
+                        # estimated across the K aligned completions, not an inner 60-pass average.
+                        for sample_index, aligned_cloud in enumerate(aligned_mc_clouds):
+                            aligned_world = (aligned_cloud @ rot_cam_to_world.T) + trans_cam_to_world
+                            temp_npy_path = npy_path.replace(
+                                ".npz", f"_completion_mc_{sample_index}.npz"
+                            )
+                            np.savez(
+                                temp_npy_path,
+                                pc_full=aligned_cloud,
+                                pc_full_world=aligned_world,
+                                std_out2=mc_std_out2,
+                            )
                             temp_input_files.append(temp_npy_path)
-
-                            # 3. Run grasp inference ONCE for this specific completed cloud
                             mc_graspnet_start = time.perf_counter()
                             cgnet_inference(
                                 GLOBAL_CONFIG,
@@ -810,23 +875,16 @@ class RGBDSubscriber(Node):
                                 filter_grasps=True
                             )
                             mc_graspnet_time += time.perf_counter() - mc_graspnet_start
-
-                        # 4. Collect all the generated prediction files
-                        base_pred_name = os.path.basename(npy_path).replace('.npz', '')
-                        mc_prediction_paths = sorted(glob.glob(f"results/predictions_{base_pred_name}_completion_mc_*.npz"))
-
-                        # Inject std_out2 into each prediction file
-                        for pred_path in mc_prediction_paths:
-                            try:
-                                pred_data = np.load(pred_path, allow_pickle=True)
-                                # The input file (temp_npy_path) already has the correct std_out2
-                                input_data = np.load(pred_path.replace("results/predictions_", "/tmp/").replace(".npz", ".npz"), allow_pickle=True)
-                                if "std_out2" in input_data:
-                                    combined = {k: pred_data[k] for k in pred_data.files}
-                                    combined["std_out2"] = input_data["std_out2"]
-                                    np.savez(pred_path, **combined)
-                            except Exception as e:
-                                self.get_logger().warn(f"Could not inject std_out2 into {pred_path}: {e}")
+                            pred_name = os.path.basename(temp_npy_path).replace(".npz", "")
+                            pred_path = os.path.join("results", f"predictions_{pred_name}.npz")
+                            if not os.path.isfile(pred_path):
+                                raise FileNotFoundError(f"Contact-GraspNet did not write expected prediction {pred_path}")
+                            pred_data = np.load(pred_path, allow_pickle=True)
+                            combined = {key: pred_data[key] for key in pred_data.files}
+                            pred_data.close()
+                            combined["std_out2"] = mc_std_out2
+                            np.savez(pred_path, **combined)
+                            mc_prediction_paths.append(pred_path)
 
                     finally:
                         # Clean up temporary input files
@@ -900,6 +958,8 @@ class RGBDSubscriber(Node):
                     metric = lcb_for_one_fruit(
                         mc_prediction_paths,
                         front_axis=front_axis,
+                        local_std_thresh=LOCAL_UNCERTAINTY_THRESHOLD,
+                        global_std_thresh=GLOBAL_UNCERTAINTY_THRESHOLD,
                         lcb_confidence=confidence_z,
                         use_optimization=DROPOUT_USE_OPTIMIZATION
                     )
@@ -940,6 +1000,38 @@ class RGBDSubscriber(Node):
                         )
                         log_strawberry_timing("skipped (missing baseline prediction)")
                         continue
+
+                    # Select the executable grasp from the aligned MC-mean shape,
+                    # not from the unrelated single stochastic completion used
+                    # for the initial diagnostic prediction.
+                    mean_world_cloud = (mc_mean_cloud @ rot_cam_to_world.T) + trans_cam_to_world
+                    mean_input_path = npy_path.replace(".npz", "_mc_mean.npz")
+                    np.savez(
+                        mean_input_path,
+                        pc_full=mc_mean_cloud,
+                        pc_full_world=mean_world_cloud,
+                        std_out2=mc_std_out2,
+                    )
+                    cgnet_inference(
+                        GLOBAL_CONFIG,
+                        CKPT_DIR,
+                        input_paths=mean_input_path,
+                        local_regions=True,
+                        filter_grasps=True,
+                    )
+                    mean_pred_path = os.path.join(
+                        "results",
+                        f"predictions_{os.path.basename(mean_input_path).replace('.npz', '')}.npz",
+                    )
+                    if not os.path.isfile(mean_pred_path):
+                        raise FileNotFoundError(f"Contact-GraspNet did not write expected prediction {mean_pred_path}")
+                    mean_pred_data = np.load(mean_pred_path, allow_pickle=True)
+                    mean_pred_fields = {key: mean_pred_data[key] for key in mean_pred_data.files}
+                    mean_pred_data.close()
+                    mean_pred_fields["std_out2"] = mc_std_out2
+                    np.savez(mean_pred_path, **mean_pred_fields)
+                    os.remove(mean_input_path)
+                    baseline_pred_path = mean_pred_path
 
 
 # TRY FRONT AXIS FILTERING
@@ -989,8 +1081,14 @@ class RGBDSubscriber(Node):
                     completed_world_clouds = []
 
                     for _ in range(K):
-                        completed_cam, _ = self.completion_model.complete(partial_cam_ds)
-                        cc_cam = self._clean_cloud(np.asarray(completed_cam))
+                        completed_cam = completion_forward(
+                            self.completion_model,
+                            partial_cam_ds,
+                            stochastic=True,
+                        )
+                        cc_cam = np.asarray(completed_cam, dtype=np.float32)
+                        if cc_cam.ndim == 2 and cc_cam.shape[0] == 3 and cc_cam.shape[1] != 3:
+                            cc_cam = cc_cam.T
                         cc_world = (cc_cam @ rot_cam_to_world.T) + trans_cam_to_world
                         completed_world_clouds.append(cc_world)
 

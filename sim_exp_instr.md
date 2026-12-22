@@ -2,6 +2,10 @@
 
 This guide covers the Isaac Sim workflow for UNCLE-Grasp. For ROS installation
 and workspace build instructions, see the [main README](README.md).
+The commands below are setup and smoke-test instructions, not a complete
+reproduction of the paper's quantitative benchmark. See
+[docs/REPRODUCING_RESULTS.md](docs/REPRODUCING_RESULTS.md) for the current
+reproducibility status and missing benchmark artifacts.
 
 ## Prerequisites
 
@@ -28,13 +32,21 @@ Set the paths for your installation and external grasping checkout:
 
 ```bash
 export ISAACSIM_ROOT=/path/to/isaacsim_6.0.0
+export UNCLE_CONTENT_ROOT=/path/to/content
 export UNCERTAINTY_GRASPING_ROOT=/path/to/Uncertainty_aware_grasping
+export UNCLE_GRASP_SELECTION_MODE=dropout
+export UNCLE_MC_SAMPLES=20
 ```
 
 `run_sim.sh` can auto-detect Isaac Sim under `~/isaacsim_6.0.0` or
 `~/isaacsim_5.0`; set `ISAACSIM_ROOT` explicitly if it is installed elsewhere.
 The detector and dataset runner use `UNCERTAINTY_GRASPING_ROOT` to locate the
-external model code.
+external model code. `UNCLE_CONTENT_ROOT` must contain the scene file and
+`script/run_sim.py`; it can be outside the repository and does not need to be a
+sibling directory. The detector now defaults to MC-dropout selection. Set
+`UNCLE_COMPLETION_CKPT` or `CONTACT_GRASPNET_CKPT_DIR` if your weights are stored
+at non-default locations. Run `python3 scripts/check_reproduction_assets.py`
+before launching to catch missing paths.
 
 ## Run a manual grasp
 
@@ -112,11 +124,17 @@ The example uses a conservative five-minute delay after Isaac Sim starts,
 which helps on slow or cold starts. Reduce `--sim-startup-sec` only after
 confirming that the scene and ROS interfaces are ready sooner. Run
 `./run_ac_gom_dataset.sh --help` for all options. CSV results are written under
-the selected output directory.
+the selected output directory. This collector logs outcomes for executed grasp
+candidates; it does not record abstained or otherwise unattempted targets and
+must not be used by itself to calculate the paper's attempt-rate or overall-
+success metrics. For descriptive counts over its recorded rows, see
+`scripts/summarize_ac_gom.py`.
 
 ## Troubleshooting
 
 - If Isaac Sim cannot find the scene, verify both files under `../content/`.
+- If scene files are stored elsewhere, set `UNCLE_CONTENT_ROOT` to the content
+  directory containing `5_strawberries_0.0.usda` and `script/run_sim.py`.
 - If Isaac Sim is installed outside the auto-detected locations, set
   `ISAACSIM_ROOT` to the directory containing its `python.sh`.
 - If the detector cannot load grasp models, verify the external checkout

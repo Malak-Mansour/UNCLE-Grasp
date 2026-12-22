@@ -16,7 +16,7 @@ from custom_srvs.srv import ExecuteAcGomTrial
 from scipy.spatial.transform import Rotation as R
 from std_msgs.msg import Empty
 
-from Uncertainty_aware_grasping_ros.contact_graspnet_pytorch.contact_graspnet_pytorch.filter_grasps_ros import (
+from .model_runtime import (
     CKPT_DIR,
     GLOBAL_CONFIG,
     cgnet_inference,
@@ -37,6 +37,7 @@ from .main import (
     USE_GRASPNET,
     WORLD_FRAME,
     RGBDSubscriber,
+    completion_forward,
     create_leaf_occlusion,
     dropout_confidence_from_occlusion,
     leaf_coverage,
@@ -291,20 +292,18 @@ class AcGomDatasetGenerator(RGBDSubscriber):
                 partial_world = self._clean_cloud(np.asarray(segmented_world[idx], dtype=np.float32))
                 if partial_world.size == 0:
                     continue
-                partial_world = create_leaf_occlusion(
-                    partial_world,
-                    leaf_coverage=leaf_coverage,
-                    leaf_thickness=leaf_thickness,
-                )
-                if partial_world.size == 0:
-                    continue
-
                 pts_cam = segmented_cam[idx]
                 if pts_cam is None:
                     pts_cam = (partial_world - trans_cam_to_world) @ rot_cam_to_world
                 partial_cam = self._clean_cloud(np.asarray(pts_cam, dtype=np.float32))
+                partial_cam = create_leaf_occlusion(
+                    partial_cam,
+                    leaf_coverage=leaf_coverage,
+                    leaf_thickness=leaf_thickness,
+                )
                 if partial_cam.size == 0:
                     continue
+                partial_world = (partial_cam @ rot_cam_to_world.T) + trans_cam_to_world
 
                 self._publish_cloud(partial_world, PARTIAL_TOPIC, frame_id=WORLD_FRAME, publisher=self.partial_pub)
                 self._publish_cloud(
@@ -337,7 +336,8 @@ class AcGomDatasetGenerator(RGBDSubscriber):
                             strawberry_id,
                         )
                     )
-                    completed_cam, std_out2 = self.completion_model.complete(partial_cam_ds)
+                    completed_cam = completion_forward(self.completion_model, partial_cam_ds)
+                    std_out2 = np.zeros_like(completed_cam)
                     cc_cam = np.asarray(completed_cam)
                     completion_used = True
                 else:
