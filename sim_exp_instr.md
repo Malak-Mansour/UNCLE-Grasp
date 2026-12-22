@@ -129,3 +129,8 @@ in conda deactivate:
 
 
 bash run_ac_gom_dataset.sh --with-sim --headless --with-move-group --output-dir results/ac_gom_dataset_1 --output-prefix smoke --run-delay-sec 5 --enable-neighbor-monitor --scene-runs 5 --max-strawberries 3 --max-grasps-per-strawberry 2
+
+The simulation launch uses Isaac's live `/joint_states` and the `arm_control`
+trajectory action servers. Do not start a separate mock `ros2_control_node` or
+controller spawners alongside it; they create competing joint-state sources
+and duplicate trajectory action servers.

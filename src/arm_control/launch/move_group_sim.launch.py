@@ -91,49 +91,6 @@ def generate_move_group_launch(moveit_config, launch_package_path=None):
         )
     )
 
-    # Fake joint driver
-    ld.add_action(
-        Node(
-            package="controller_manager",
-            executable="ros2_control_node",
-            parameters=[
-                str(moveit_config.package_path / "config/ros2_controllers.yaml"),
-                {"use_sim_time": use_sim_time}
-            ],
-            remappings=[
-                ("/controller_manager/robot_description", "/robot_description"),
-            ],
-        )
-    )
-
-    controller_names = moveit_config.trajectory_execution.get(
-        "moveit_simple_controller_manager", {}
-    ).get("controller_names", [])
-    controller_spawner_common_args = [
-        "--controller-manager-timeout", "120",
-        "--service-call-timeout", "120",
-        "--switch-timeout", "120",
-    ]
-    for controller in controller_names:
-        if (controller == "manipulator_gripper_controller"):
-            ld.add_action(
-                Node(
-                    package="controller_manager",
-                    executable="spawner",
-                    arguments=[controller] + controller_spawner_common_args,
-                    output="screen",
-                )
-            )
-        else:
-            ld.add_action(
-                Node(
-                    package="controller_manager",
-                    executable="spawner",
-                    arguments=[controller, "--inactive"] + controller_spawner_common_args,
-                    output="screen",
-                )
-            )
-
     ld.add_action(
         DeclareBooleanLaunchArg("allow_trajectory_execution", default_value=True)
     )

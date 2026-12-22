@@ -207,40 +207,6 @@ ROS_LD_PRELOAD="/usr/lib/x86_64-linux-gnu/libstdc++.so.6${LD_PRELOAD:+:$LD_PRELO
 
 pids=()
 
-ros2_call() {
-  env LD_PRELOAD="$ROS_LD_PRELOAD" ros2 "$@"
-}
-
-wait_for_controller_manager() {
-  local max_attempts="${1:-30}"
-  local attempt
-  for ((attempt=1; attempt<=max_attempts; attempt++)); do
-    if ros2 service type /controller_manager/list_controllers >/dev/null 2>&1; then
-      return 0
-    fi
-    sleep 2
-  done
-  return 1
-}
-
-ensure_sim_controllers_ready() {
-  if ! wait_for_controller_manager 45; then
-    echo "controller_manager services did not become available in time" >&2
-    return 1
-  fi
-
-  ros2_call service call /controller_manager/configure_controller \
-    controller_manager_msgs/srv/ConfigureController "{name: manipulator_gripper_controller}" >/dev/null 2>&1 || true
-  ros2_call service call /controller_manager/configure_controller \
-    controller_manager_msgs/srv/ConfigureController "{name: manipulator_controller}" >/dev/null 2>&1 || true
-  ros2_call service call /controller_manager/configure_controller \
-    controller_manager_msgs/srv/ConfigureController "{name: gripper_controller}" >/dev/null 2>&1 || true
-
-  ros2_call service call /controller_manager/switch_controller \
-    controller_manager_msgs/srv/SwitchController \
-    "{activate_controllers: [manipulator_gripper_controller], deactivate_controllers: [manipulator_controller, gripper_controller], strictness: 1, activate_asap: true, timeout: {sec: 10, nanosec: 0}}" >/dev/null 2>&1 || true
-}
-
 cleanup() {
   local pid
   for pid in "${pids[@]:-}"; do
@@ -270,7 +236,6 @@ if [[ "$WITH_MOVE_GROUP" -eq 1 ]]; then
   env LD_PRELOAD="$ROS_LD_PRELOAD" stdbuf -o L ros2 launch arm_control move_group_sim.launch.py use_rviz:=false &
   pids+=("$!")
   sleep 8
-  ensure_sim_controllers_ready || true
 fi
 
 env LD_PRELOAD="$ROS_LD_PRELOAD" stdbuf -o L ros2 run arm_control ac_gom_executor_node --ros-args -p use_sim_time:=true &

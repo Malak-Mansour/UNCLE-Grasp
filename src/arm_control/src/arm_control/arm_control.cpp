@@ -464,16 +464,16 @@ bool ArmControl::planAndExecutePose(
     double gripper_start = 0.0;
     bool have_gripper_start = false;
 
-    std::vector<double> tracked_joint_values = getTrackedJointAnglesSnapshot();
-    if (!tracked_joint_values.empty()) {
-        gripper_start = tracked_joint_values.back();
+    const std::vector<double> planning_scene_joint_values = getPlanningSceneJointAnglesSnapshot();
+    if (!planning_scene_joint_values.empty()) {
+        gripper_start = planning_scene_joint_values.back();
         have_gripper_start = true;
     }
 
     if (!have_gripper_start) {
-        const std::vector<double> planning_scene_joint_values = getPlanningSceneJointAnglesSnapshot();
-        if (!planning_scene_joint_values.empty()) {
-            gripper_start = planning_scene_joint_values.back();
+        const std::vector<double> tracked_joint_values = getTrackedJointAnglesSnapshot();
+        if (!tracked_joint_values.empty()) {
+            gripper_start = tracked_joint_values.back();
             have_gripper_start = true;
         }
     }

@@ -16,6 +16,16 @@ from .grasp_utils import is_grasp_vertical
 
 FRONT_AXIS = np.array([0.0, 0.0, 1.0], dtype=np.float32)
 FRONT_DOT_THRESH = 0.7
+# Contact-GraspNet uses +Z for approach and +X for jaw width; the Z1 tool uses
+# +X for approach and +Y for jaw width.
+CONTACT_GRASPNET_FROM_Z1_TOOL = np.array(
+    [
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+        [1.0, 0.0, 0.0],
+    ],
+    dtype=np.float32,
+)
 
 
 @dataclass
@@ -43,7 +53,8 @@ class CandidateGrasp:
             pose.position.x = float(target_center_world[0])
             pose.position.y = float(target_center_world[1])
             pose.position.z = float(target_center_world[2])
-        quat = R.from_matrix(self.grasp_world[:3, :3]).as_quat()
+        tool_rotation_world = self.grasp_world[:3, :3] @ CONTACT_GRASPNET_FROM_Z1_TOOL
+        quat = R.from_matrix(tool_rotation_world).as_quat()
         pose.orientation.x = float(quat[0])
         pose.orientation.y = float(quat[1])
         pose.orientation.z = float(quat[2])
