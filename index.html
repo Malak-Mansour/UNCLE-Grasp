@@ -1,47 +1,358 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="UNCLE-Grasp — project page for uncertainty-aware robotic grasping." />
-  <title>UNCLE-Grasp · Project Page</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UNCLE-Grasp: Uncertainty-Aware Grasping of Leaf-Occluded Strawberries</title>
+  <meta name="description" content="UNCLE-Grasp: a task-adapted framework for uncertainty-aware grasping of leaf-occluded strawberries. MC-dropout shape completion, force-closure grasp evaluation, and a lower-confidence-bound attempt-or-abstain decision.">
+  <meta property="og:title" content="UNCLE-Grasp: Uncertainty-Aware Grasping of Leaf-Occluded Strawberries">
+  <meta property="og:description" content="Know when to grasp, and when to abstain. Risk-aware strawberry harvesting under leaf occlusion.">
+  <meta property="og:image" content="https://malak-mansour.github.io/UNCLE-Grasp/static/images/pipeline.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍓</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="progress" id="progress"></div>
-  <nav class="nav wrap">
-    <a class="brand" href="#top"><span class="brand-mark">U</span> UNCLE-Grasp</a>
-    <div class="nav-links"><a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#results">Results</a><a href="#bibtex">BibTeX</a></div>
-    <a class="nav-button" href="https://github.com/Malak-Mansour/UNCLE-Grasp" target="_blank" rel="noreferrer">Code <span>↗</span></a>
-  </nav>
+  <div class="progress" id="progress" aria-hidden="true"></div>
 
-  <main id="top">
-    <section class="hero wrap">
-      <h1>Grasp the<br /><em>unknown.</em></h1>
-      <p class="dek">A task-adapted framework for uncertainty-aware grasping of leaf-occluded strawberries.</p>
-      <div class="hero-actions"><a class="button primary" href="https://arxiv.org/pdf/2601.14492" target="_blank" rel="noreferrer">Paper <span>↗</span></a><a class="button secondary" href="https://github.com/Malak-Mansour/UNCLE-Grasp" target="_blank" rel="noreferrer">Code <span>↗</span></a><a class="button secondary" href="#video">Video <span>↓</span></a></div>
-      <div class="author-block"><div class="authors">Malak Mansour<sup>*</sup> · Ali Abouzeid · Zezhou Sun · Qinbo Sun · Dezhen Song · Abdalla Swikir</div><div class="affiliation">Department of Robotics, Mohamed bin Zayed University of Artificial Intelligence, Abu Dhabi, United Arab Emirates</div></div>
+  <header class="topbar">
+    <a class="brand" href="#top"><span class="brand-mark">UG</span> UNCLE-Grasp</a>
+    <nav class="topnav" aria-label="Sections">
+      <a href="#abstract">Abstract</a>
+      <a href="#method">Method</a>
+      <a href="#setup">Setup</a>
+      <a href="#results">Results</a>
+      <a href="#video">Video</a>
+      <a href="#bibtex">BibTeX</a>
+    </nav>
+    <div class="topbar-links">
+      <a class="resource-button" href="https://arxiv.org/abs/2601.14492" target="_blank" rel="noreferrer">arXiv</a>
+      <a class="resource-button" href="https://github.com/Malak-Mansour/UNCLE-Grasp" target="_blank" rel="noreferrer">Code</a>
+    </div>
+  </header>
+
+  <section class="hero" id="top" aria-labelledby="page-title">
+    <p class="eyebrow">Agricultural Robotics · Uncertainty-Aware Grasping</p>
+    <h1 id="page-title"><span class="accent">UNCLE-Grasp:</span> Uncertainty-Aware Grasping of Leaf-Occluded Strawberries</h1>
+    <p class="tagline">When leaves hide the fruit, a single shape estimate is a guess. UNCLE-Grasp checks how much the grasp depends on that guess, then <em>attempts</em> or <em>abstains</em>.</p>
+
+    <div class="hero-meta">
+      <p class="authors">
+        Malak Mansour, Ali Abouzeid, Zezhou Sun, Qinbo Sun, Dezhen Song, Abdalla Swikir
+      </p>
+      <p class="affiliations">Department of Robotics, Mohamed bin Zayed University of Artificial Intelligence (MBZUAI), Abu Dhabi, UAE</p>
+      <nav class="resource-links" aria-label="Project resources">
+        <a class="resource-button solid" href="https://arxiv.org/abs/2601.14492" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z M14 2v6h6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Paper</a>
+        <a class="resource-button" href="https://arxiv.org/pdf/2601.14492" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16" fill="none" stroke="currentColor" stroke-width="2"/></svg>PDF</a>
+        <a class="resource-button" href="https://github.com/Malak-Mansour/UNCLE-Grasp" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.34-1.28-1.7-1.28-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+        <a class="resource-button" href="#video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Video</a>
+        <a class="resource-button" href="#bibtex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v16h4M15 4h4v16h-4" fill="none" stroke="currentColor" stroke-width="2"/></svg>BibTeX</a>
+      </nav>
+    </div>
+
+    <div class="demo-grid">
+      <article class="demo-card">
+        <div class="card-topline"><p class="episode">Physical robot</p><span class="status">Unitree Z1 · RealSense D435i</span></div>
+        <div class="video-frame">
+          <span class="view-label">Real world</span>
+          <video src="static/videos/real_demo.mp4" poster="static/images/real_poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Physical robot grasping a strawberry"></video>
+        </div>
+      </article>
+      <article class="demo-card">
+        <div class="card-topline"><p class="episode">Simulation</p><span class="status">NVIDIA Isaac Sim</span></div>
+        <div class="video-frame">
+          <span class="view-label">Isaac Sim</span>
+          <video src="static/videos/sim_demo.mp4" poster="static/images/sim_poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Simulated robot picking a strawberry and placing it in a crate"></video>
+        </div>
+      </article>
+    </div>
+
+    <dl class="kpis">
+      <div class="kpi"><dt>Success over attempts · sim, 87% occlusion</dt><dd><span class="num" data-count="0.870">0.870</span><span class="vs">vs 0.780 best baseline</span></dd></div>
+      <div class="kpi"><dt>Success over attempts · robot, ~87% occlusion</dt><dd><span class="num" data-count="0.800">0.800</span><span class="vs">vs 0.483 best baseline</span></dd></div>
+      <div class="kpi"><dt>Overall success · sim, 87% occlusion</dt><dd><span class="num" data-count="0.740">0.740</span><span class="vs">vs 0.680 best baseline</span></dd></div>
+      <div class="kpi"><dt>Success over attempts · robot, real leaves</dt><dd><span class="num" data-count="0.517">0.517</span><span class="vs">vs 0.367 best baseline</span></dd></div>
+    </dl>
+  </section>
+
+  <main>
+    <!-- 00 ABSTRACT -->
+    <section class="section" id="abstract" aria-labelledby="abstract-title">
+      <div class="section-heading">
+        <span class="section-number">00 /</span>
+        <h2 id="abstract-title">Abstract</h2>
+        <span class="section-note">arXiv 2601.14492</span>
+      </div>
+      <div class="abstract">
+        <p class="lead">Robotic strawberry harvesting remains challenging under partial occlusion, where leaves obscure fruit geometry and make grasp decisions based on a single shape estimate unreliable. From the same partial observation, multiple 3D completions may be plausible, and <strong>a grasp that appears feasible on one completion may fail on another.</strong></p>
+        <div class="abstract-cols">
+          <p>Existing uncertainty-aware grasping methods typically estimate uncertainty for pose, shape, or individual grasp candidates, but do not explicitly aggregate grasp feasibility across multiple completed object hypotheses to support an object-level attempt-or-abstain decision. This paper presents UNCLE-Grasp, a task-adapted framework that integrates learned shape completion, dropout-based variability estimation, physically grounded grasp evaluation, and risk-aware target-level grasp decisions for leaf-occluded strawberries. Monte Carlo dropout is used to generate multiple completion samples, and for each completion the retained grasp candidates are combined into a single wrench space from which a completion-level force-closure score is computed. Variability of this score across plausible strawberry completions, rather than geometric point variability alone, is then used to quantify target-level grasp uncertainty.</p>
+          <p>A conservative lower confidence bound (LCB) then determines whether the system should execute a grasp or abstain from the target. The framework is evaluated in simulation and on a physical robot under increasing levels of synthetic and real leaf occlusion. At the highest simulated occlusion, UNCLE-Grasp improves success over attempted grasps from 0.780 for the strongest completed baseline to 0.870, while achieving a similar attempt rate of 0.860 versus 0.880 and increasing overall success from 0.680 to 0.740. On the physical robot, it reaches 0.800 success over attempted grasps at the highest synthetic occlusion of approximately 87%, compared with 0.483 for the strongest completed baseline, although this improvement is accompanied by a lower attempt rate. These results show that the main benefit of UNCLE-Grasp is more reliable risk-aware execution through selective abstention, with a corresponding trade-off between grasp reliability and harvesting yield.</p>
+        </div>
+      </div>
     </section>
 
-    <section class="video-section wrap" id="video" aria-label="UNCLE-Grasp project video"><video controls playsinline preload="metadata"><source src="RAS_UNCLE-Grasp.mp4" type="video/mp4" />Your browser does not support embedded video.</video><div class="video-label"><span>Project video</span><span>UNCLE-Grasp demonstration</span></div></section>
-
-    <figure class="paper-figure wrap"><img src="uncle-figure.png" alt="Figure 1 from the UNCLE-Grasp paper showing occlusion, completion uncertainty, and risk-aware grasp decisions." /><figcaption>Figure 1. UNCLE-Grasp motivation: increasing occlusion, completion uncertainty, and risk-aware grasp decisions.</figcaption></figure>
-
-    <section class="overview wrap section" id="abstract">
-      <div class="section-label">01 / Abstract</div><div class="section-content"><h2>Robots should know<br />when they are unsure.</h2><p>Robotic strawberry harvesting remains challenging under partial occlusion, where leaves obscure fruit geometry and make grasp decisions based on a single shape estimate unreliable. A partial observation may admit multiple plausible 3D completions, so a grasp feasible on one completion may fail on another.</p><p>UNCLE-Grasp integrates learned shape completion, dropout-based variability estimation, physically grounded grasp evaluation, and risk-aware target-level decisions. The framework uses a conservative lower confidence bound to decide whether to grasp or abstain.</p></div>
+    <!-- 01 MOTIVATION -->
+    <section class="section" id="motivation" aria-labelledby="motivation-title">
+      <div class="section-heading">
+        <span class="section-number">01 /</span>
+        <h2 id="motivation-title">Why abstain?</h2>
+        <span class="section-note">One view, many shapes</span>
+      </div>
+      <article class="chapter">
+        <figure class="chapter-visual paper-white tall">
+          <img src="static/images/fig1.png" alt="Figure 1: occlusion shifts the estimated centroid; MC-dropout completions disagree more as occlusion grows; UNCLE-Grasp decides to attempt or abstain." loading="lazy">
+        </figure>
+        <div class="chapter-copy">
+          <ol class="motivation-list">
+            <li>
+              <span class="chapter-number">a · Occlusion</span>
+              <h3>Leaves hide geometry.</h3>
+              <p>As leaf occlusion grows, less of the fruit surface is visible and the estimated centroid of the partial point cloud drifts away from the true fruit center.</p>
+            </li>
+            <li>
+              <span class="chapter-number">b · Ambiguity</span>
+              <h3>Completions disagree.</h3>
+              <p>MC-dropout shape completion produces several plausible reconstructions. The more the fruit is hidden, the more those reconstructions disagree, and the less a single estimate can be trusted.</p>
+            </li>
+            <li>
+              <span class="chapter-number">c · Decision</span>
+              <h3>Attempt or abstain.</h3>
+              <p>UNCLE-Grasp carries that completion uncertainty through grasp generation and filtering, scores object-level risk with a lower confidence bound, and skips targets it cannot grasp reliably. Skipping avoids a damaging grasp and leaves the strawberry for a later attempt.</p>
+            </li>
+          </ol>
+        </div>
+      </article>
     </section>
 
-    <section class="method wrap section" id="method">
-      <div class="section-label">02 / Method</div><div class="method-content"><h2>See. Estimate.<br /><em>Act.</em></h2><div class="steps"><div class="step"><span>01</span><h3>Shape completion</h3><p>Generate multiple plausible 3D shape hypotheses from a partial observation.</p></div><div class="step"><span>02</span><h3>MC dropout</h3><p>Estimate completion variability by sampling the learned model multiple times.</p></div><div class="step"><span>03</span><h3>Risk-aware grasp</h3><p>Aggregate force-closure feasibility and grasp only when the lower confidence bound is safe.</p></div></div></div>
+    <!-- 02 METHOD -->
+    <section class="section" id="method" aria-labelledby="method-title">
+      <div class="section-heading">
+        <span class="section-number">02 /</span>
+        <h2 id="method-title">Method</h2>
+        <span class="section-note">Perceive → complete → grasp → decide</span>
+      </div>
+
+      <figure class="wide-figure paper-white pipeline">
+        <img src="static/images/pipeline.png" alt="Figure 2: the UNCLE-Grasp pipeline in four stages: perception and preprocessing, MC-dropout completion and uncertainty estimation, grasp generation and filtering, and the risk-aware LCB decision." loading="lazy">
+      </figure>
+      <p class="fig-caption"><span>Fig. 2</span> The UNCLE-Grasp pipeline. Each detected strawberry gets K stochastic completions. Grasps are generated and filtered per completion, and the spread of the resulting force-closure scores drives an attempt-or-abstain decision.</p>
+
+      <div class="stage-grid">
+        <article class="stage">
+          <span class="stage-index">01</span>
+          <h3>Perception &amp; preprocessing</h3>
+          <p>RGB-D frames from a wrist-mounted RealSense D435i are median-filtered and back-projected. YOLOv8 boxes refined by SAM2 masks yield one partial point cloud per strawberry, after which outliers are removed.</p>
+        </article>
+        <article class="stage">
+          <span class="stage-index">02</span>
+          <h3>MC-dropout completion</h3>
+          <p>A transformer completion network (PointAttN) runs K&nbsp;=&nbsp;20 times with dropout active. The per-point spread across samples measures geometric uncertainty, and targets above a global threshold are filtered out.</p>
+        </article>
+        <article class="stage">
+          <span class="stage-index">03</span>
+          <h3>Grasp generation &amp; filtering</h3>
+          <p>Contact-GraspNet proposes 6-DoF grasps for every completion. Three filters prune them: local grasp uncertainty, grasp-orientation constraints, and jaw–fruit clearance.</p>
+        </article>
+        <article class="stage">
+          <span class="stage-index">04</span>
+          <h3>Risk-aware LCB decision</h3>
+          <p>For each completion, the surviving grasps form one wrench space with force-closure score ε<sub>k</sub>. The robot attempts only if the lower confidence bound across completions is positive.</p>
+          <div class="formula" aria-label="LCB equals epsilon bar minus z alpha times sigma epsilon; attempt if LCB is greater than zero">
+            LCB = <span class="bar">ε</span> − z<sub>α</sub>·σ<sub>ε</sub> &nbsp;&gt;&nbsp; 0
+          </div>
+        </article>
+      </div>
+
+      <!-- LCB explorer -->
+      <div class="explorer" id="lcb-explorer">
+        <div class="explorer-head">
+          <div>
+            <span class="chapter-number">Interactive · illustrative numbers</span>
+            <h3>Why not just use average grasp quality?</h3>
+            <p>These two strawberries have almost the same <em>mean</em> force-closure score across their five completions. One is consistent; the other depends heavily on which completion is true. Move the risk factor z<sub>α</sub> to see where the LCB rule starts to abstain. The paper raises z<sub>α</sub> from 0.75 to 1.28 as occlusion increases.</p>
+          </div>
+          <label class="slider">
+            <span>z<sub>α</sub> = <output id="z-out">1.28</output></span>
+            <input type="range" id="z-slider" min="0" max="2" step="0.01" value="1.28">
+          </label>
+        </div>
+        <div class="scenario-grid" id="scenario-grid"></div>
+      </div>
     </section>
 
-    <section class="results wrap section" id="results"><div class="section-label">03 / Results</div><div class="result-card"><div><span class="card-kicker">REPORTED PERFORMANCE</span><h2>Reliability through<br />selective abstention.</h2><p>At the highest simulated occlusion, the framework raises success among attempted grasps to <strong>0.870</strong> and overall success to <strong>0.740</strong>. On the physical robot at approximately 87% synthetic occlusion, it achieves <strong>0.800</strong> success among attempted grasps.</p></div><div class="resource-list"><a href="https://arxiv.org/pdf/2601.14492" target="_blank" rel="noreferrer"><span>01</span><strong>Paper</strong><small>Read the full paper <b>↗</b></small></a><a href="https://github.com/Malak-Mansour/UNCLE-Grasp" target="_blank" rel="noreferrer"><span>02</span><strong>Code</strong><small>GitHub repository <b>↗</b></small></a><a href="https://mbzuaiac-my.sharepoint.com/:v:/g/personal/malak_mansour_mbzuai_ac_ae/cQoQryShzisPQp0-mpzM9ZZ4EgUDQIg0wPlZ6m7F47s3o2hseQ?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsQXBwUGxhdGZvcm0iOiJXZWIiLCJyZWZlcnJhbE1vZGUiOiJ2aWV3In19" target="_blank" rel="noreferrer"><span>03</span><strong>Video</strong><small>Project demonstration <b>↗</b></small></a></div></div></section>
+    <!-- 03 SETUP -->
+    <section class="section" id="setup" aria-labelledby="setup-title">
+      <div class="section-heading">
+        <span class="section-number">03 /</span>
+        <h2 id="setup-title">Experimental setup</h2>
+        <span class="section-note">Real + simulated greenhouse</span>
+      </div>
+      <article class="chapter">
+        <figure class="chapter-visual">
+          <img src="static/images/setup.jpg" alt="Figure 3: physical robot setup with Unitree Z1 arm, gripper, RealSense D435i camera and strawberry plant (left), and the matching Isaac Sim scene (right)." loading="lazy">
+        </figure>
+        <div class="chapter-copy">
+          <span class="chapter-number">Hardware &amp; simulation</span>
+          <h3>A replicated indoor greenhouse.</h3>
+          <p>A Unitree Z1 arm with a wrist-mounted Intel RealSense D435i grasps strawberries from a replicated indoor plantation. A matching strawberry field is modeled in NVIDIA Isaac Sim. Computation runs on an RTX 5080 workstation.</p>
+          <dl class="spec-list">
+            <div><dt>Simulation</dt><dd>10 trials × 5 strawberries × 5 occlusion levels</dd></div>
+            <div><dt>Physical robot</dt><dd>5 trials × 4 strawberries × 6 conditions</dd></div>
+            <div><dt>Baselines</dt><dd>5 diagnostic ablations: partial vs. completed input, with and without geometric filtering</dd></div>
+          </dl>
+        </div>
+      </article>
 
-    <section class="bibtex wrap section" id="bibtex"><div class="section-label">04 / Cite</div><div class="cite-content"><h2>If this work helps<br />your research, cite it.</h2><div class="code-box"><button id="copyBib" title="Copy BibTeX">Copy</button><code>@misc{mansour2026unclegraspuncertaintyawaregraspingleafoccluded,<br />&nbsp;&nbsp;title = {UNCLE-Grasp: Uncertainty-Aware Grasping of Leaf-Occluded Strawberries},<br />&nbsp;&nbsp;author = {Mansour, Malak and Abouzeid, Ali and Sun, Zezhou and Sun, Qinbo and Song, Dezhen and Swikir, Abdalla},<br />&nbsp;&nbsp;year = {2026},<br />&nbsp;&nbsp;eprint = {2601.14492},<br />&nbsp;&nbsp;archivePrefix = {arXiv}<br />}</code></div></div></section>
+      <figure class="wide-figure paper-white occl">
+        <img src="static/images/qualitative_occlusions.jpg" alt="Figure 5: partial strawberry point clouds under increasing synthetic leaf occlusion. Red points are visible geometry; the blue point is the estimated fruit center." loading="lazy">
+      </figure>
+      <div class="occlusion-scale" aria-label="Occlusion levels">
+        <span>0%</span><span>6.9%</span><span>28.8%</span><span>63.1%</span><span>87.5%</span><span class="real">Real leaf ~70%</span>
+      </div>
+      <p class="fig-caption"><span>Fig. 5</span> Partial point clouds under increasing synthetic leaf occlusion. Red: visible strawberry geometry. Blue: estimated fruit center. Physical tests add a sixth condition with real leaves (~70% occlusion).</p>
+    </section>
+
+    <!-- 04 RESULTS -->
+    <section class="section" id="results" aria-labelledby="results-title">
+      <div class="section-heading">
+        <span class="section-number">04 /</span>
+        <h2 id="results-title">Results</h2>
+        <span class="section-note">Reliability vs. yield</span>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-controls" role="toolbar" aria-label="Chart filters">
+          <div class="seg" data-group="setting">
+            <button class="active" data-value="sim">Simulation</button>
+            <button data-value="real">Physical robot</button>
+          </div>
+          <div class="seg" data-group="metric">
+            <button class="active" data-value="cond">Success / attempted</button>
+            <button data-value="overall">Overall success</button>
+            <button data-value="attempt">Attempt rate</button>
+          </div>
+        </div>
+        <div class="chart-head">
+          <p class="chart-title" id="chart-title"></p>
+          <div class="legend">
+            <span><i class="sw ours"></i>UNCLE-Grasp (ours)</span>
+            <span><i class="sw base"></i>CGNet+Geom (Completed), strongest completed baseline</span>
+          </div>
+        </div>
+        <div class="chart" id="chart" role="img"></div>
+        <div class="tooltip" id="tooltip" role="status" aria-live="polite"></div>
+        <p class="chart-note" id="chart-note"></p>
+
+        <details class="table-view">
+          <summary>All methods (table view)</summary>
+          <div class="table-wrap"><table id="results-table"></table></div>
+          <p class="table-foot">Mean over trials (standard deviations are in the paper). Bold marks the best value in each column. Tables 3–5 of the paper.</p>
+        </details>
+      </div>
+
+      <div class="takeaways">
+        <article>
+          <span class="chapter-number">Takeaway 01</span>
+          <h3>More reliable when it acts.</h3>
+          <p>UNCLE-Grasp has the highest success over attempted grasps at nearly every occlusion level, in simulation and on the real robot, including 1.000 at several levels on hardware.</p>
+        </article>
+        <article>
+          <span class="chapter-number">Takeaway 02</span>
+          <h3>Abstention is the price.</h3>
+          <p>It attempts fewer strawberries, especially at low occlusion and on the physical robot, so overall success can fall below the baselines. The gain comes from selective execution, not from attempting more.</p>
+        </article>
+        <article>
+          <span class="chapter-number">Takeaway 03</span>
+          <h3>Strongest where it matters.</h3>
+          <p>At the heaviest simulated occlusion (87.45%), it keeps a similar attempt rate (0.860 vs 0.880) and still raises overall success from 0.680 to 0.740.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 05 FAILURES -->
+    <section class="section" id="failures" aria-labelledby="failures-title">
+      <div class="section-heading">
+        <span class="section-number">05 /</span>
+        <h2 id="failures-title">Failure modes</h2>
+        <span class="section-note">What still goes wrong</span>
+      </div>
+      <article class="chapter reverse">
+        <figure class="chapter-visual paper-white">
+          <img src="static/images/failure.jpg" alt="Figure 8: failure modes including undetected strawberries, slippage and collisions in crowded plants, and unstable grasps from pose uncertainty." loading="lazy">
+        </figure>
+        <div class="chapter-copy">
+          <ol class="motivation-list">
+            <li>
+              <span class="chapter-number">a–b · Perception</span>
+              <h3>Missed detections.</h3>
+              <p>A limited field of view and heavy occlusion leave some strawberries undetected.</p>
+            </li>
+            <li>
+              <span class="chapter-number">c–d · Physical interaction</span>
+              <h3>Crowded plants.</h3>
+              <p>As the end-effector approaches, neighboring strawberries that were never modeled cause slippage and collisions.</p>
+            </li>
+            <li>
+              <span class="chapter-number">e · Geometric uncertainty</span>
+              <h3>Unstable grasps.</h3>
+              <p>Pose uncertainty can still produce an unstable grasp, even when the grasp looked feasible.</p>
+            </li>
+          </ol>
+        </div>
+      </article>
+    </section>
+
+    <!-- 06 VIDEO -->
+    <section class="section" id="video" aria-labelledby="video-title">
+      <div class="section-heading">
+        <span class="section-number">06 /</span>
+        <h2 id="video-title">Presentation</h2>
+        <span class="section-note">Full talk · 9:37</span>
+      </div>
+      <div class="talk-frame">
+        <video controls playsinline preload="none" poster="static/images/talk_poster.jpg">
+          <source src="RAS_UNCLE-Grasp.mp4" type="video/mp4">
+          Your browser does not support embedded video. <a href="RAS_UNCLE-Grasp.mp4">Download the video</a>.
+        </video>
+      </div>
+      <p class="fig-caption"><span>Video</span> Full presentation covering the motivation, pipeline, LCB decision rule, simulation and physical-robot demos, and results. <a href="https://mbzuaiac-my.sharepoint.com/:v:/g/personal/malak_mansour_mbzuai_ac_ae/cQoQryShzisPQp0-mpzM9ZZ4EgUDQIg0wPlZ6m7F47s3o2hseQ" target="_blank" rel="noreferrer">Watch on SharePoint ↗</a></p>
+    </section>
+
+    <!-- 07 BIBTEX -->
+    <section class="section" id="bibtex" aria-labelledby="bibtex-title">
+      <div class="section-heading">
+        <span class="section-number">07 /</span>
+        <h2 id="bibtex-title">BibTeX</h2>
+        <span class="section-note">Cite this work</span>
+      </div>
+      <div class="code-box">
+        <button id="copy-bib" type="button">Copy</button>
+<pre><code id="bib-text">@misc{mansour2026unclegrasp,
+  title         = {UNCLE-Grasp: A Task-Adapted Framework for Uncertainty-Aware
+                   Grasping of Leaf-Occluded Strawberries},
+  author        = {Mansour, Malak and Abouzeid, Ali and Sun, Zezhou and
+                   Sun, Qinbo and Song, Dezhen and Swikir, Abdalla},
+  year          = {2026},
+  eprint        = {2601.14492},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2601.14492}
+}</code></pre>
+      </div>
+    </section>
   </main>
-  <footer class="footer wrap"><span>UNCLE-Grasp</span><span>Built for curious machines.</span><a href="#top">Back to top ↑</a></footer>
+
+  <footer>
+    <span>UNCLE-Grasp · MBZUAI Robotics · 2026</span>
+    <span>Page design inspired by <a href="https://aigeeksgroup.github.io/MobileVLA-R1-2.0/" target="_blank" rel="noreferrer">MobileVLA-R1 2.0</a></span>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+
   <script src="script.js"></script>
-</body></html>
+</body>
+</html>
