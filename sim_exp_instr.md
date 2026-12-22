@@ -55,7 +55,7 @@ pip install "setuptools<75"
 
 
 export UNCERTAINTY_GRASPING_ROOT=/path/to/Uncertainty_aware_grasping_ros
-export PYTHONPATH="$(dirname "$UNCERTAINTY_GRASPING_ROOT"):$UNCERTAINTY_GRASPING_ROOT/contact_graspnet_pytorch/contact_graspnet_pytorch:$UNCERTAINTY_GRASPING_ROOT/PointAttN_Modified_uncertainty:${PYTHONPATH:-}"
+export PYTHONPATH="$(dirname "$UNCERTAINTY_GRASPING_ROOT"):$UNCERTAINTY_GRASPING_ROOT/PointAttN_Modified_uncertainty:$UNCERTAINTY_GRASPING_ROOT/contact_graspnet_pytorch/contact_graspnet_pytorch:${PYTHONPATH:-}"
 bash run_detection.sh
 
 source install/setup.bash

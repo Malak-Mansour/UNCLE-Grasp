@@ -188,7 +188,7 @@ cd "$WORKSPACE_ROOT"
 
 export PYTHONPATH="$WORKSPACE_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 if [[ -n "${UNCERTAINTY_GRASPING_ROOT:-}" ]]; then
-  export PYTHONPATH="$(dirname "$UNCERTAINTY_GRASPING_ROOT"):$UNCERTAINTY_GRASPING_ROOT/contact_graspnet_pytorch/contact_graspnet_pytorch:$UNCERTAINTY_GRASPING_ROOT/PointAttN_Modified_uncertainty:$PYTHONPATH"
+  export PYTHONPATH="$(dirname "$UNCERTAINTY_GRASPING_ROOT"):$UNCERTAINTY_GRASPING_ROOT/PointAttN_Modified_uncertainty:$UNCERTAINTY_GRASPING_ROOT/contact_graspnet_pytorch/contact_graspnet_pytorch:$PYTHONPATH"
 fi
 export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.6+PTX}"
 
