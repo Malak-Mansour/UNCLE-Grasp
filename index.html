@@ -20,22 +20,15 @@
 
   <main id="top">
     <section class="hero wrap">
-      <div class="eyebrow"><span class="dot"></span> Robotics · Grasping · 2026</div>
       <h1>Grasp the<br /><em>unknown.</em></h1>
       <p class="dek">A task-adapted framework for uncertainty-aware grasping of leaf-occluded strawberries.</p>
       <div class="hero-actions"><a class="button primary" href="https://arxiv.org/pdf/2601.14492" target="_blank" rel="noreferrer">Paper <span>↗</span></a><a class="button secondary" href="https://github.com/Malak-Mansour/UNCLE-Grasp" target="_blank" rel="noreferrer">Code <span>↗</span></a><a class="button secondary" href="#video">Video <span>↓</span></a></div>
-      <div class="hero-note"><span class="line"></span><span>Malak Mansour · Ali Abouzeid · Zezhou Sun</span><span>Qinbo Sun · Dezhen Song · Abdalla Swikir</span><span>MBZUAI</span></div>
+      <div class="author-block"><div class="authors">Malak Mansour<sup>*</sup> · Ali Abouzeid · Zezhou Sun · Qinbo Sun · Dezhen Song · Abdalla Swikir</div><div class="affiliation">Department of Robotics, Mohamed bin Zayed University of Artificial Intelligence, Abu Dhabi, United Arab Emirates</div></div>
     </section>
 
     <section class="video-section wrap" id="video" aria-label="UNCLE-Grasp project video"><video controls playsinline preload="metadata"><source src="RAS_UNCLE-Grasp.mp4" type="video/mp4" />Your browser does not support embedded video.</video><div class="video-label"><span>Project video</span><span>UNCLE-Grasp demonstration</span></div></section>
 
-    <section class="visual wrap" aria-label="Abstract visual showing a robotic gripper approaching an object">
-      <div class="visual-grid"></div><div class="scan scan-a"></div><div class="scan scan-b"></div>
-      <div class="object"><div class="object-shine"></div></div>
-      <div class="gripper"><div class="arm"></div><div class="finger left"></div><div class="finger right"></div></div>
-      <div class="tag tag-left">UNCERTAINTY <b>→</b></div><div class="tag tag-right">GRASP <b>✓</b></div>
-      <div class="caption">Fig. 01 — From uncertain visual evidence to a confident grasp.</div>
-    </section>
+    <figure class="paper-figure wrap"><img src="uncle-figure.png" alt="Figure 1 from the UNCLE-Grasp paper showing occlusion, completion uncertainty, and risk-aware grasp decisions." /><figcaption>Figure 1. UNCLE-Grasp motivation: increasing occlusion, completion uncertainty, and risk-aware grasp decisions.</figcaption></figure>
 
     <section class="overview wrap section" id="abstract">
       <div class="section-label">01 / Abstract</div><div class="section-content"><h2>Robots should know<br />when they are unsure.</h2><p>Robotic strawberry harvesting remains challenging under partial occlusion, where leaves obscure fruit geometry and make grasp decisions based on a single shape estimate unreliable. A partial observation may admit multiple plausible 3D completions, so a grasp feasible on one completion may fail on another.</p><p>UNCLE-Grasp integrates learned shape completion, dropout-based variability estimation, physically grounded grasp evaluation, and risk-aware target-level decisions. The framework uses a conservative lower confidence bound to decide whether to grasp or abstain.</p></div>
